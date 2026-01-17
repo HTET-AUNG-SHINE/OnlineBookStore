@@ -1,5 +1,17 @@
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
 }
 
 a, .btn-link {
@@ -48,4 +60,34 @@ h1:focus {
 
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
+}
+
+.navbar .navbar-nav {
+    align-items: center;
+}
+
+.navbar .nav-link {
+    display: flex;
+    align-items: center;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+    line-height: 1.2;
+}
+.navbar .container,
+.navbar .container-fluid {
+    align-items: center;
+}
+/* Make the navbar area a positioning context */
+.navbar .container {
+    position: relative;
+}
+
+/* Center nav links perfectly (desktop) */
+@media (min-width: 992px) {
+    .nav-center-absolute {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        margin: 0 !important; /* override mx-auto if present */
+    }
 }

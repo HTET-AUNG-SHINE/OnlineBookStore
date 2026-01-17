@@ -1,0 +1,388 @@
+﻿@page "/checkout"
+@rendermode InteractiveServer
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Forms
+@using OnlineBookStore.Services
+@using System.ComponentModel.DataAnnotations
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@inject CartService CartService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext DbContext
+
+<PageTitle>Checkout - Inkspire Reads</PageTitle>
+
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Home</a></li>
+            <li class="breadcrumb-item"><a href="/cart">Cart</a></li>
+            <li class="breadcrumb-item active">Checkout</li>
+        </ol>
+    </nav>
+
+    @if (!CartService.Items.Any())
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-cart-x display-1 text-muted mb-3"></i>
+            <h2>Your cart is empty</h2>
+            <p class="text-muted mb-4">Add some books before checking out.</p>
+            <a href="/books" class="btn btn-primary">Browse Books</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+
+            <!-- Checkout Form -->
+            <div class="col-lg-8">
+                <EditForm Model="@OrderModel" OnValidSubmit="SubmitOrder">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger small mb-3" />
+
+                    <!-- Shipping Information -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-truck me-2"></i>Shipping Information
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">First Name *</label>
+                                    <InputText @bind-Value="OrderModel.FirstName" class="form-control" />
+                                    <ValidationMessage For="@(() => OrderModel.FirstName)" class="text-danger small" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Last Name *</label>
+                                    <InputText @bind-Value="OrderModel.LastName" class="form-control" />
+                                    <ValidationMessage For="@(() => OrderModel.LastName)" class="text-danger small" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Email Address *</label>
+                                    <InputText @bind-Value="OrderModel.Email" type="email" class="form-control" />
+                                    <ValidationMessage For="@(() => OrderModel.Email)" class="text-danger small" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Phone Number</label>
+                                    <InputText @bind-Value="OrderModel.Phone" class="form-control" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Street Address *</label>
+                                    <InputText @bind-Value="OrderModel.Address" class="form-control" />
+                                    <ValidationMessage For="@(() => OrderModel.Address)" class="text-danger small" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">City *</label>
+                                    <InputText @bind-Value="OrderModel.City" class="form-control" />
+                                    <ValidationMessage For="@(() => OrderModel.City)" class="text-danger small" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">ZIP Code *</label>
+                                    <InputText @bind-Value="OrderModel.ZipCode" class="form-control" />
+                                    <ValidationMessage For="@(() => OrderModel.ZipCode)" class="text-danger small" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Country *</label>
+                                    <InputSelect @bind-Value="OrderModel.Country" class="form-select">
+                                        <option value="">Select...</option>
+                                        <option value="Singapore">Singapore</option>
+                                        <option value="Philippines">Philippines</option>
+                                        <option value="USA">United States</option>
+                                        <option value="Canada">Canada</option>
+                                        <option value="UK">United Kingdom</option>
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => OrderModel.Country)" class="text-danger small" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-credit-card me-2"></i>Payment Method
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+
+                            <!-- Blazor-native radio group -->
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment"
+                                       checked="@(OrderModel.PaymentMethod == "CreditCard")"
+                                       @onchange="@(() => OrderModel.PaymentMethod = "CreditCard")" />
+                                <label class="form-check-label">Credit Card</label>
+                            </div>
+
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment"
+                                       checked="@(OrderModel.PaymentMethod == "PayPal")"
+                                       @onchange="@(() => OrderModel.PaymentMethod = "PayPal")" />
+                                <label class="form-check-label">PayPal</label>
+                            </div>
+
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="payment"
+                                       checked="@(OrderModel.PaymentMethod == "GCash")"
+                                       @onchange="@(() => OrderModel.PaymentMethod = "GCash")" />
+                                <label class="form-check-label">GCash</label>
+                            </div>
+
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="payment"
+                                       checked="@(OrderModel.PaymentMethod == "COD")"
+                                       @onchange="@(() => OrderModel.PaymentMethod = "COD")" />
+                                <label class="form-check-label">Cash on Delivery</label>
+                            </div>
+
+                            @if (OrderModel.PaymentMethod == "CreditCard")
+                            {
+                                <hr />
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label">Card Number</label>
+                                        <InputText @bind-Value="OrderModel.CardNumber" class="form-control" placeholder="1234 5678 9012 3456" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Expiry Date</label>
+                                        <InputText @bind-Value="OrderModel.CardExpiry" class="form-control" placeholder="MM/YY" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">CVV</label>
+                                        <InputText @bind-Value="OrderModel.CardCVV" type="password" class="form-control" placeholder="123" />
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Confirm Button (Desktop) -->
+                    <div class="d-none d-lg-block">
+                        <button type="submit" class="btn btn-success btn-lg w-100" disabled="@IsProcessing">
+                            @if (IsProcessing)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Processing...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-lock me-2"></i>
+                                <span>Confirm Purchase - ₱@GrandTotal.ToString("N2")</span>
+                            }
+                        </button>
+                        <div class="text-muted small mt-2">
+                            <i class="bi bi-shield-lock me-1"></i>Secure checkout
+                        </div>
+                    </div>
+
+                    <!-- Confirm Button (Mobile) -->
+                    <div class="d-lg-none">
+                        <button type="submit" class="btn btn-success btn-lg w-100" disabled="@IsProcessing">
+                            @if (IsProcessing)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Processing...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-lock me-2"></i>
+                                <span>Confirm Purchase - ₱@GrandTotal.ToString("N2")</span>
+                            }
+                        </button>
+                        <div class="text-muted small mt-2">
+                            <i class="bi bi-shield-lock me-1"></i>Secure checkout
+                        </div>
+                    </div>
+
+                </EditForm>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="col-lg-4">
+                <div class="card sticky-top" style="top: 1rem;">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-receipt me-2"></i>Order Summary
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <!-- Cart items -->
+                        <div class="mb-3" style="max-height: 250px; overflow-y: auto;">
+                            @foreach (var item in CartService.Items)
+                            {
+                                <div class="d-flex align-items-center mb-2 pb-2 border-bottom">
+                                    <img src="@item.Book.ImageURL"
+                                         alt="@item.Book.Title"
+                                         class="rounded me-2"
+                                         style="width: 50px; height: 70px; object-fit: cover;" />
+
+                                    <div class="flex-grow-1">
+                                        <p class="mb-0 small fw-semibold">@item.Book.Title</p>
+                                        <small class="text-muted">Qty: @item.Quantity</small>
+                                    </div>
+
+                                    <span class="fw-semibold">₱@item.Subtotal.ToString("N2")</span>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Totals -->
+                        <div class="border-top pt-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Subtotal (@CartService.TotalItems items)</span>
+                                <span>₱@CartService.TotalPrice.ToString("N2")</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Shipping</span>
+                                <span class="@(ShippingCost == 0 ? "text-success" : "")">
+                                    @(ShippingCost == 0 ? "FREE" : $"₱{ShippingCost:N2}")
+                                </span>
+                            </div>
+
+                            @if (CartService.TotalPrice < FreeShippingThreshold)
+                            {
+                                <div class="alert alert-info py-2 small mb-2">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Add ₱@((FreeShippingThreshold - CartService.TotalPrice).ToString("N2"))
+                                    more to get FREE shipping!
+                                </div>
+                            }
+
+                            <div class="d-flex justify-content-between fw-bold fs-5 mt-2">
+                                <span>Total</span>
+                                <span>₱@GrandTotal.ToString("N2")</span>
+                            </div>
+
+                            <div class="text-muted small mt-2">
+                                <i class="bi bi-lock me-1"></i>Payment details are not stored (demo checkout).
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    }
+</div>
+
+@code {
+    // ----- SETTINGS -----
+    private const decimal FreeShippingThreshold = 1000m;
+    private const decimal FlatShippingFee = 99m;
+
+    // ----- FORM MODEL -----
+    private CheckoutOrderModel OrderModel = new();
+
+    // ----- UI STATE -----
+    private bool IsProcessing = false;
+
+    private decimal ShippingCost => CartService.TotalPrice >= FreeShippingThreshold ? 0 : FlatShippingFee;
+
+    private decimal GrandTotal => CartService.TotalPrice + ShippingCost;
+
+    private async Task SubmitOrder()
+    {
+        if (!CartService.Items.Any())
+            return;
+
+        IsProcessing = true;
+
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = await UserManager.GetUserAsync(authState.User);
+
+            if (user == null)
+            {
+                Navigation.NavigateTo("/Identity/Account/Login", true);
+                return;
+            }
+
+            var orderNumber = Guid.NewGuid().ToString("N").ToUpperInvariant();
+            var orderDate = DateTime.UtcNow;
+
+            foreach (var item in CartService.Items)
+            {
+                var p = new Purchase()
+                {
+                    ApplicationUserId = user.Id,
+                    OrderNumber = orderNumber,
+                    OrderDate = orderDate,
+
+                    BookId = item.Book.Id,
+                    BookTitle = item.Book.Title,
+                    UnitPrice = item.Book.Price,
+                    Quantity = item.Quantity,
+                    TotalPrice = item.Book.Price * item.Quantity,
+
+                    Status = "Processing",
+
+                    DateCreated = DateTime.UtcNow,
+                    DateUpdated = DateTime.UtcNow,
+                    CreatedBy = user.Email,
+                    UpdatedBy = user.Email
+                };
+
+                DbContext.Purchases.Add(p);
+            }
+
+            await DbContext.SaveChangesAsync();
+
+            CartService.ClearCart();
+
+            Navigation.NavigateTo($"/order-success/{orderNumber}");
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
+    }
+
+
+    public class CheckoutOrderModel
+    {
+        [Required(ErrorMessage = "First name is required")]
+        public string FirstName { get; set; } = "";
+
+        [Required(ErrorMessage = "Last name is required")]
+        public string LastName { get; set; } = "";
+
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email")]
+        public string Email { get; set; } = "";
+
+        public string? Phone { get; set; }
+
+        [Required(ErrorMessage = "Address is required")]
+        public string Address { get; set; } = "";
+
+        [Required(ErrorMessage = "City is required")]
+        public string City { get; set; } = "";
+
+        [Required(ErrorMessage = "ZIP code is required")]
+        public string ZipCode { get; set; } = "";
+
+        [Required(ErrorMessage = "Country is required")]
+        public string Country { get; set; } = "";
+
+        public string PaymentMethod { get; set; } = "CreditCard";
+
+        public string? CardNumber { get; set; }
+        public string? CardExpiry { get; set; }
+        public string? CardCVV { get; set; }
+    }
+} 
+

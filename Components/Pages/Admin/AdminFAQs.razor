@@ -1,0 +1,93 @@
+﻿@page "/admin/faqs"
+@attribute [Authorize(Roles = "Admin")]
+@inject ApplicationDbContext DbContext
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@rendermode InteractiveServer
+
+<PageTitle>Manage FAQs</PageTitle>
+
+<h3>Manage FAQs</h3>
+
+<QuickGrid Items="@faqs" Pagination="@pagination">
+    <PropertyColumn Property="@(f => f.Id)" Sortable="true" />
+    <PropertyColumn Property="@(f => f.Question)" Sortable="true" />
+    <PropertyColumn Property="@(f => f.Answer)" Sortable="true" />
+    <TemplateColumn Title="Actions">
+        <button class="btn btn-sm btn-primary me-1" @onclick="() => OpenEditModal(context)">Edit</button>
+        <button class="btn btn-sm btn-danger" @onclick="() => DeleteFAQ(context.Id)">Delete</button>
+    </TemplateColumn>
+</QuickGrid>
+
+<Paginator State="@pagination" />
+
+@if (showEditModal && editingFAQ != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit FAQ</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <EditForm Model="editingFAQ" OnValidSubmit="SaveFAQ">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Question</label>
+                            <InputText @bind-Value="editingFAQ.Question" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Answer</label>
+                            <InputTextArea @bind-Value="editingFAQ.Answer" class="form-control" rows="4" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private IQueryable<FAQ> faqs => DbContext.FAQs.AsQueryable();
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+
+    private bool showEditModal = false;
+    private FAQ? editingFAQ;
+
+    private void OpenEditModal(FAQ faq)
+    {
+        editingFAQ = faq;
+        showEditModal = true;
+    }
+
+    private void CloseModal()
+    {
+        showEditModal = false;
+        editingFAQ = null;
+    }
+
+    private async Task SaveFAQ()
+    {
+        if (editingFAQ != null)
+        {
+            editingFAQ.DateUpdated = DateTime.Now;
+            await DbContext.SaveChangesAsync();
+            CloseModal();
+        }
+    }
+
+    private async Task DeleteFAQ(int id)
+    {
+        var faq = await DbContext.FAQs.FindAsync(id);
+        if (faq != null)
+        {
+            DbContext.FAQs.Remove(faq);
+            await DbContext.SaveChangesAsync();
+        }
+    }
+}

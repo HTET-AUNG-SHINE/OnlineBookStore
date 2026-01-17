@@ -1,0 +1,121 @@
+﻿@page "/books"
+@page "/books/{category}"
+@inject ApplicationDbContext DbContext
+@using Microsoft.EntityFrameworkCore
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@rendermode InteractiveServer
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="display-5 fw-bold">Our Collection</h1>
+        <p class="text-secondary">Explore our curated selection of books</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <input type="text" class="form-control" placeholder="Search by title or author..." @bind="SearchQuery" @bind:event="oninput" />
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" @bind="SelectedCategory">
+                <option value="">All Categories</option>
+                @foreach (var cat in Categories)
+                {
+                    <option value="@cat">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" @bind="SortBy">
+                <option value="featured">Featured</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+                <option value="rating">Highest Rated</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Books Grid -->
+    <div class="row g-4">
+        @foreach (var book in FilteredBooks)
+        {
+            <div class="col-md-3">
+                <div class="card h-100 shadow-sm">
+                    <img src="@book.ImageURL" class="card-img-top" alt="@book.Title" style="height: 200px; object-fit: cover;">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            @foreach (var cat in (book.Category ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                <span class="badge bg-secondary">@cat.Trim()</span>
+                            }
+                        </div>
+
+                        <h5 class="card-title">@book.Title</h5>
+                        <p class="text-muted">@book.Author</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-primary fw-bold">$@book.Price.ToString("F2")</span>
+                            <span class="text-warning"><i class="bi bi-star-fill"></i> @book.Rating.ToString("F1")</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="/books/@book.Id" class="btn btn-outline-primary w-100">View Details</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Category { get; set; }
+
+    private List<Book> AllBooks = new();
+    private string SearchQuery = "";
+    private string SelectedCategory = "";
+    private string SortBy = "featured";
+
+    private string[] Categories = { "Fiction", "Mystery", "Romance", "Science Fiction", "Fantasy" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        AllBooks = await DbContext.Books.ToListAsync();
+        if (!string.IsNullOrEmpty(Category))
+        {
+            SelectedCategory = Category;
+        }
+    }
+
+    private IEnumerable<Book> FilteredBooks
+    {
+        get
+        {
+            var result = AllBooks.AsEnumerable();
+
+            if (!string.IsNullOrEmpty(SearchQuery))
+            {
+                result = result.Where(b =>
+                    b.Title.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ||
+                    b.Author.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrEmpty(SelectedCategory))
+            {
+                result = result.Where(b =>
+        !string.IsNullOrEmpty(b.Category) &&
+        b.Category
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Any(c => c.Trim().Equals(SelectedCategory, StringComparison.OrdinalIgnoreCase))
+    );
+            }
+
+            return SortBy switch
+            {
+                "price-low" => result.OrderBy(b => b.Price),
+                "price-high" => result.OrderByDescending(b => b.Price),
+                "rating" => result.OrderByDescending(b => b.Rating),
+                _ => result
+            };
+        }
+    }
+}

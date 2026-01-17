@@ -1,0 +1,51 @@
+﻿@page "/admin/orders"
+@attribute [Authorize(Roles = "Admin")]
+@inject ApplicationDbContext DbContext
+@using OnlineBookStore.Domain
+@using OnlineBookStore.Data
+
+<PageTitle>Manage Orders</PageTitle>
+
+<h3 class="mb-4">Manage Orders</h3>
+
+@if (orders == null)
+{
+    <div class="spinner-border"></div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>User</th>
+                <th>Date</th>
+                <th>Total</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in orders)
+            {
+                <tr>
+                    <td>@order.OrderNumber</td>
+                    <td>@order.ApplicationUserId</td>
+                    <td>@order.OrderDate.ToShortDateString()</td>
+                    <td>$@order.TotalPrice</td>
+                    <td>@order.Status</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Purchase>? orders;
+
+    protected override async Task OnInitializedAsync()
+    {
+        orders = await DbContext.Purchases
+            .OrderByDescending(o => o.OrderDate)
+            .ToListAsync();
+    }
+}

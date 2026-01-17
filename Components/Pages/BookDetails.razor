@@ -1,0 +1,252 @@
+﻿@page "/books/{Id:int}"
+@using Microsoft.EntityFrameworkCore
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@using OnlineBookStore.Services
+@inject ApplicationDbContext DbContext
+@inject NavigationManager Navigation
+@inject CartService cartService
+@rendermode InteractiveServer
+
+<PageTitle>@(Book?.Title ?? "Book Details") - Inkspire Reads</PageTitle>
+
+<div class="container py-5">
+    @if (Book == null)
+    {
+        <div class="text-center py-5">
+            <h2>Book not found</h2>
+            <p class="text-muted">The book you're looking for doesn't exist.</p>
+            <a href="/books" class="btn btn-primary">Back to Shop</a>
+        </div>
+    }
+    else
+    {
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Home</a></li>
+                <li class="breadcrumb-item"><a href="/books">Books</a></li>
+                <li class="breadcrumb-item active">@Book.Title</li>
+            </ol>
+        </nav>
+
+        <div class="row g-5">
+            <!-- Book Image -->
+            <div class="col-md-5">
+                <div class="card border-0 shadow-sm">
+                    <img src="@Book.ImageURL" alt="@Book.Title" class="card-img-top" style="max-height: 500px; object-fit: cover;" />
+                </div>
+            </div>
+
+            <!-- Book Details -->
+            <div class="col-md-7">
+                <span class="badge bg-secondary mb-2">@Book.Category</span>
+                <h1 class="fw-bold mb-2">@Book.Title</h1>
+                <p class="text-muted fs-5 mb-3">by @Book.Author</p>
+
+                <!-- Rating -->
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="text-warning">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            @if (i <= Book.Rating)
+                            {
+                                <i class="bi bi-star-fill"></i>
+                            }
+                            else
+                            {
+                                <i class="bi bi-star"></i>
+                            }
+                        }
+                    </div>
+                    <span class="text-muted">(@Book.ReviewCount reviews)</span>
+                </div>
+
+                <!-- Price -->
+                <h2 class="text-primary fw-bold mb-3">$@Book.Price.ToString("F2")</h2>
+
+                <!-- Stock Status -->
+                @if (Book.Stock > 0)
+                {
+                    <p class="text-success mb-3"><i class="bi bi-check-circle"></i> In Stock (@Book.Stock available)</p>
+                }
+                else
+                {
+                    <p class="text-danger mb-3"><i class="bi bi-x-circle"></i> Out of Stock</p>
+                }
+
+                <!-- Description -->
+                <div class="mb-4">
+                    <h5>Description</h5>
+                    <p class="text-muted">@(Book.Description ?? "No description available.")</p>
+                </div>
+
+                <!-- Quantity & Add to Cart -->
+                @if (Book.Stock > 0)
+                {
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="input-group" style="width: 130px;">
+                            <button class="btn btn-outline-secondary" @onclick="DecreaseQuantity">-</button>
+                            <input type="text" class="form-control text-center" value="@Quantity" readonly />
+                            <button class="btn btn-outline-secondary" @onclick="IncreaseQuantity">+</button>
+                        </div>
+                        <button class="btn btn-primary btn-lg" @onclick="AddToCart">
+                            <i class="bi bi-cart-plus me-2"></i>Add to Cart
+                        </button>
+                        @if (showAddedMessage)
+                        {
+                            <div class="alert alert-success mt-2">
+                                ✅ Added to cart successfully!
+                            </div>
+                        }
+
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Reviews Section -->
+        <div class="mt-5">
+            <h3 class="fw-bold mb-4">Customer Reviews</h3>
+
+            @if (Reviews.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var review in Reviews)
+                    {
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <h6 class="fw-bold mb-1">@review.UserName</h6>
+                                            <div class="text-warning small">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    @if (i <= review.Rating)
+                                                    {
+                                                        <i class="bi bi-star-fill"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star"></i>
+                                                    }
+                                                }
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">@review.DateCreated.ToString("MMM dd, yyyy")</small>
+                                    </div>
+                                    <p class="mb-0">@review.Comment</p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted">No reviews yet. Be the first to review this book!</p>
+            }
+
+            <!-- Write a Review -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Write a Review</h5>
+                    <EditForm Model="NewReview" OnValidSubmit="SubmitReview">
+                        <div class="mb-3">
+                            <label class="form-label">Your Rating</label>
+                            <div class="text-warning fs-4">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    var starValue = i;
+                                    <i class="@(i <= NewReview.Rating ? "bi bi-star-fill" : "bi bi-star")"
+                                       style="cursor: pointer;"
+                                       @onclick="() => SetRating(starValue)"></i>
+                                }
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Your Review</label>
+                            <textarea class="form-control" rows="4" @bind="NewReview.Comment"
+                                      placeholder="Share your thoughts about this book..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Book? Book { get; set; }
+    private List<Review> Reviews { get; set; } = new();
+    private int Quantity { get; set; } = 1;
+    private Review NewReview { get; set; } = new();
+    private bool showAddedMessage = false;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        Book = await DbContext.Books.FindAsync(Id);
+        if (Book != null)
+        {
+            Reviews = await DbContext.Reviews
+                .Where(r => r.BookId == Id)
+                .OrderByDescending(r => r.DateCreated)
+                .ToListAsync();
+        }
+    }
+
+    private void IncreaseQuantity()
+    {
+        if (Book != null && Quantity < Book.Stock)
+            Quantity++;
+    }
+
+    private void DecreaseQuantity()
+    {
+        if (Quantity > 1)
+            Quantity--;
+    }
+
+    private async Task AddToCart()
+    {
+        if (Book != null)
+        {
+            cartService.AddToCart(Book, Quantity);
+
+            showAddedMessage = true;
+            StateHasChanged();
+
+            // Auto-hide after 2 seconds
+            await Task.Delay(2000);
+            showAddedMessage = false;
+        }
+    }
+
+    private void SetRating(int rating)
+    {
+        NewReview.Rating = rating;
+    }
+
+    private async Task SubmitReview()
+    {
+        if (Book != null && NewReview.Rating > 0)
+        {
+            NewReview.BookId = Id;
+            NewReview.UserName = "Guest"; // Replace with actual user name when auth is implemented
+            NewReview.DateCreated = DateTime.Now;
+
+            DbContext.Reviews.Add(NewReview);
+            await DbContext.SaveChangesAsync();
+
+            Reviews.Insert(0, NewReview);
+            NewReview = new Review();
+        }
+    }
+
+}

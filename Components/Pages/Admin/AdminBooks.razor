@@ -1,0 +1,235 @@
+﻿@page "/admin/books"
+@attribute [Authorize(Roles = "Admin")]
+@inject ApplicationDbContext DbContext
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@rendermode InteractiveServer
+
+<PageTitle>Manage Books</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Manage Books</h3>
+    <button class="btn btn-success" @onclick="OpenCreateModal">
+        <i class="bi bi-plus-circle me-1"></i> Add New Book
+    </button>
+</div>
+
+
+<QuickGrid Items="@books" Pagination="@pagination">
+    <PropertyColumn Property="@(b => b.Id)" Sortable="true" />
+    <PropertyColumn Property="@(b => b.Title)" Sortable="true" />
+    <PropertyColumn Property="@(b => b.Author)" Sortable="true" />
+    <PropertyColumn Property="@(b => b.Category)" Sortable="true" />
+    <PropertyColumn Property="@(b => b.Price)" Sortable="true" Format="C" />
+    <PropertyColumn Property="@(b => b.Stock)" Sortable="true" />
+    <TemplateColumn Title="Actions">
+        <button class="btn btn-sm btn-primary me-1" @onclick="() => OpenEditModal(context)">Edit</button>
+        <button class="btn btn-sm btn-danger" @onclick="() => DeleteBook(context.Id)">Delete</button>
+    </TemplateColumn>
+</QuickGrid>
+
+<Paginator State="@pagination" />
+
+@if (showCreateModal && creatingBook != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Book</h5>
+                    <button type="button" class="btn-close" @onclick="CloseCreateModal"></button>
+                </div>
+
+                <EditForm Model="creatingBook" OnValidSubmit="CreateBook">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <InputText @bind-Value="creatingBook.Title" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Author</label>
+                            <InputText @bind-Value="creatingBook.Author" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <InputText @bind-Value="creatingBook.Category" class="form-control" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Price</label>
+                                <InputNumber @bind-Value="creatingBook.Price" class="form-control" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Stock</label>
+                                <InputNumber @bind-Value="creatingBook.Stock" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <InputTextArea @bind-Value="creatingBook.Description" class="form-control" rows="3" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Image URL</label>
+                            <InputText @bind-Value="creatingBook.ImageURL" class="form-control" />
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(creatingBook.ImageURL))
+                        {
+                            <div class="mt-2">
+                                <small class="text-muted">Preview:</small>
+                                <div class="border rounded p-2 mt-1" style="max-width: 260px;">
+                                    <img src="@creatingBook.ImageURL" style="width:100%; height:160px; object-fit:cover;" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseCreateModal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Create</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+
+@if (showEditModal && editingBook != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Book</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <EditForm Model="editingBook" OnValidSubmit="SaveBook">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <InputText @bind-Value="editingBook.Title" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Author</label>
+                            <InputText @bind-Value="editingBook.Author" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <InputText @bind-Value="editingBook.Category" class="form-control" />
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Price</label>
+                                <InputNumber @bind-Value="editingBook.Price" class="form-control" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Stock</label>
+                                <InputNumber @bind-Value="editingBook.Stock" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <InputTextArea @bind-Value="editingBook.Description" class="form-control" rows="3" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Image URL</label>
+                            <InputText @bind-Value="editingBook.ImageURL" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private IQueryable<Book> books => DbContext.Books.AsQueryable();
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+
+    private bool showEditModal = false;
+    private Book? editingBook;
+
+    private bool showCreateModal = false;
+    private Book? creatingBook;
+
+    private void OpenCreateModal()
+    {
+        creatingBook = new Book
+        {
+            Title = "",
+            Author = "",
+            Category = "",
+            Price = 0,
+            Stock = 0,
+            Description = "",
+            ImageURL = "",
+            DateCreated = DateTime.Now,
+            DateUpdated = DateTime.Now
+        };
+
+        showCreateModal = true;
+    }
+
+    private void CloseCreateModal()
+    {
+        showCreateModal = false;
+        creatingBook = null;
+    }
+
+    private async Task CreateBook()
+    {
+        if (creatingBook == null) return;
+
+        creatingBook.DateCreated = DateTime.Now;
+        creatingBook.DateUpdated = DateTime.Now;
+
+        DbContext.Books.Add(creatingBook);
+        await DbContext.SaveChangesAsync();
+
+        CloseCreateModal();
+    }
+
+    private async Task OpenEditModal(Book book)
+    {
+        editingBook = await DbContext.Books.FindAsync(book.Id);
+        showEditModal = editingBook != null;
+    }
+
+    private void CloseModal()
+    {
+        showEditModal = false;
+        editingBook = null;
+    }
+
+    private async Task SaveBook()
+    {
+        if (editingBook != null)
+        {
+            editingBook.DateUpdated = DateTime.Now;
+            await DbContext.SaveChangesAsync();
+            CloseModal();
+        }
+    }
+
+    private async Task DeleteBook(int id)
+    {
+        var book = await DbContext.Books.FindAsync(id);
+        if (book != null)
+        {
+            DbContext.Books.Remove(book);
+            await DbContext.SaveChangesAsync();
+        }
+    }
+}

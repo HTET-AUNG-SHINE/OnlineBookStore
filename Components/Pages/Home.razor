@@ -1,7 +1,237 @@
 ﻿@page "/"
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext DbContext
 
-<PageTitle>Home</PageTitle>
+<!-- Hero Section -->
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="badge bg-primary-subtle text-primary mb-3">
+                    <i class="bi bi-stars me-1"></i> Welcome to Inkspire Reads
+                </span>
+                <h1 class="display-4 fw-bold mb-3">
+                    Discover Your Next <span class="text-primary">Favorite Book</span>
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    Explore our curated collection of bestsellers, classics, and hidden gems.
+                    Every page turn is a new adventure waiting to unfold.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="/books" class="btn btn-primary btn-lg">
+                        Browse Books <i class="bi bi-arrow-right ms-2"></i>
+                    </a>
+                    <a href="/about" class="btn btn-outline-secondary btn-lg">About Us</a>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block">
+                <img src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=600&h=500&fit=crop"
+                     alt="Stack of books" class="img-fluid rounded-4 shadow-lg">
+            </div>
+        </div>
+    </div>
+</section>
 
-<h1>Hello, world!</h1>
+<!-- Features -->
+<section class="py-4 border-top border-bottom bg-white">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-6 col-md-3">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-primary-subtle rounded-circle p-3 mb-2">
+                        <i class="bi bi-truck fs-4 text-primary"></i>
+                    </div>
+                    <h6 class="mb-0">Free Shipping</h6>
+                    <small class="text-secondary">On orders over $35</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-primary-subtle rounded-circle p-3 mb-2">
+                        <i class="bi bi-shield-check fs-4 text-primary"></i>
+                    </div>
+                    <h6 class="mb-0">Secure Payment</h6>
+                    <small class="text-secondary">100% protected</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-primary-subtle rounded-circle p-3 mb-2">
+                        <i class="bi bi-book fs-4 text-primary"></i>
+                    </div>
+                    <h6 class="mb-0">Quality Books</h6>
+                    <small class="text-secondary">Curated selection</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-primary-subtle rounded-circle p-3 mb-2">
+                        <i class="bi bi-heart fs-4 text-primary"></i>
+                    </div>
+                    <h6 class="mb-0">24/7 Support</h6>
+                    <small class="text-secondary">Always here to help</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-Welcome to your new app.
+<!-- Categories (DYNAMIC from DB) -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Browse by Category</h2>
+            <p class="text-secondary">Find your perfect read from our diverse collection</p>
+        </div>
+
+        @if (Categories == null)
+        {
+            <div class="text-center">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else if (!Categories.Any())
+        {
+            <div class="alert alert-warning text-center">
+                No categories found (no books in database).
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var category in Categories)
+                {
+                    <div class="col-6 col-md-3">
+                        <a href="/books?category=@Uri.EscapeDataString(category.Name)" class="text-decoration-none">
+                            <div class="card h-100 border-0 shadow-sm hover-shadow">
+                                <div class="card-body text-center py-4">
+                                    <i class="bi @category.Icon fs-2 text-primary mb-2"></i>
+                                    <h6 class="mb-1">@category.Name</h6>
+                                    <small class="text-secondary">@category.Count book@(category.Count == 1 ? "" : "s")</small>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Featured Books Section (Already dynamic, just fixed imports) -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Featured Books</h2>
+            <p class="text-muted">Discover our most popular titles</p>
+        </div>
+
+        @if (FeaturedBooks == null)
+        {
+            <div class="text-center">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                @foreach (var book in FeaturedBooks)
+                {
+                    <div class="col">
+                        <div class="card h-100 shadow-sm">
+                            <img src="@book.ImageURL"
+                                 class="card-img-top"
+                                 alt="@book.Title"
+                                 style="height: 200px; object-fit: cover;">
+
+                            <div class="card-body">
+                                <span class="badge bg-secondary mb-2">@book.Category</span>
+                                <h5 class="card-title">@book.Title</h5>
+                                <p class="card-text text-muted small">@book.Author</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold text-primary">$@book.Price.ToString("F2")</span>
+                                    <span class="text-warning">
+                                        <i class="bi bi-star-fill"></i> @book.Rating.ToString("F1")
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="card-footer bg-transparent">
+                                <a href="/books/@book.Id" class="btn btn-outline-primary w-100">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="text-center mt-4">
+            <a href="/books" class="btn btn-primary btn-lg">View All Books</a>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 bg-dark text-light">
+    <div class="container text-center">
+        <h2 class="fw-bold mb-3">Ready to Start Your Reading Journey?</h2>
+        <p class="text-secondary mb-4 mx-auto" style="max-width: 600px;">
+            Join thousands of book lovers who have discovered their next favorite read.
+            Sign up today and get 10% off your first order.
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="Account/Register" class="btn btn-warning btn-lg">Create Account</a>
+            <a href="/books" class="btn btn-outline-light btn-lg">Browse Collection</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<Book>? FeaturedBooks;
+    private List<CategoryInfo>? Categories;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Featured books (top 4 rated)
+        FeaturedBooks = await DbContext.Books
+            .AsNoTracking()
+            .OrderByDescending(b => b.Rating)
+            .ThenByDescending(b => b.ReviewCount)
+            .Take(4)
+            .ToListAsync();
+
+        // Categories computed from DB
+        // Categories computed from DB (SQL first, then icon mapping in memory)
+        var categoryCounts = await DbContext.Books
+            .AsNoTracking()
+            .GroupBy(b => b.Category)
+            .Select(g => new { Name = g.Key!, Count = g.Count() })
+            .OrderBy(x => x.Name)
+            .ToListAsync();
+
+        Categories = categoryCounts
+            .Select(x => new CategoryInfo(x.Name, GetCategoryIcon(x.Name), x.Count))
+            .ToList();
+    }
+
+    private static string GetCategoryIcon(string category) => category switch
+    {
+        "Fiction" => "bi-book",
+        "Non-Fiction" => "bi-lightbulb",
+        "Mystery" => "bi-search",
+        "Romance" => "bi-heart",
+        "Science Fiction" => "bi-rocket",
+        "Biography" => "bi-person",
+        "Self-Help" => "bi-stars",
+        "Children's" => "bi-emoji-smile",
+        _ => "bi-collection"
+    };
+
+    private record CategoryInfo(string Name, string Icon, int Count);
+}

@@ -1,0 +1,12 @@
+﻿@page "/order-success/{OrderNumber}"
+@rendermode InteractiveServer
+
+<h3>Order Confirmed ✅</h3>
+
+<p>Your order number is: <strong>@OrderNumber</strong></p>
+
+<a class="btn btn-primary" href="/books">Continue Shopping</a>
+
+@code {
+    [Parameter] public string OrderNumber { get; set; } = "";
+}

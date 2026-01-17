@@ -1,0 +1,45 @@
+﻿@page "/admin/feedback"
+@attribute [Authorize(Roles = "Admin")]
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@inject ApplicationDbContext DbContext
+
+<PageTitle>Manage Feedback</PageTitle>
+
+<h1>Manage Feedback</h1>
+
+<QuickGrid Items="@DbContext.Feedbacks.AsQueryable()" Pagination="@pagination">
+    <PropertyColumn Property="@(f => f.Id)" Sortable="true" />
+    <PropertyColumn Property="@(f => f.UserName)" Title="Name" Sortable="true" />
+    <PropertyColumn Property="@(f => f.Email)" Sortable="true" />
+    <PropertyColumn Property="@(f => f.Subject)" Sortable="true" />
+    <PropertyColumn Property="@(f => f.Message)" Sortable="true" />
+    <PropertyColumn Property="@(f => f.IsResolved)" Title="Resolved" Sortable="true" />
+    <PropertyColumn Property="@(f => f.DateCreated)" Title="Date" Format="d" Sortable="true" />
+    <TemplateColumn Title="Actions">
+        <button class="btn btn-sm btn-success me-1" @onclick="() => ToggleResolved(context)">@(context.IsResolved ? "Unresolve" : "Resolve")</button>
+        <button class="btn btn-sm btn-danger" @onclick="() => DeleteFeedback(context.Id)">Delete</button>
+    </TemplateColumn>
+
+</QuickGrid>
+
+<Paginator State="@pagination" />
+
+@code {
+    PaginationState pagination = new PaginationState { ItemsPerPage = 10 };
+    private async Task ToggleResolved(Feedback feedback)
+    {
+        feedback.IsResolved = !feedback.IsResolved;
+        DbContext.Feedbacks.Update(feedback);
+        await DbContext.SaveChangesAsync();
+    }
+    private async Task DeleteFeedback(int id)
+    {
+        var feedback = await DbContext.Feedbacks.FindAsync(id);
+        if (feedback != null)
+        {
+            DbContext.Feedbacks.Remove(feedback);
+            await DbContext.SaveChangesAsync();
+        }
+    }
+}

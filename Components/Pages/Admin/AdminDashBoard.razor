@@ -1,0 +1,172 @@
+﻿@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+@inject ApplicationDbContext DbContext
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Admin Dashboard</PageTitle>
+
+<div class="container mt-4">
+    <h2 class="mb-4">Admin Dashboard</h2>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Total Books</h6>
+                            <h2 class="mt-2 mb-0">@totalBooks</h2>
+                        </div>
+                        <i class="bi bi-book fs-1 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="/admin/books" class="text-white text-decoration-none small">
+                        Manage Books <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-success h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Total Orders</h6>
+                            <h2 class="mt-2 mb-0">@totalOrders</h2>
+                        </div>
+                        <i class="bi bi-cart-check fs-1 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="/admin/orders" class="text-white text-decoration small">View Orders
+                        <i class="bi bi-arrow-right"></i>
+                        </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-warning h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Reviews</h6>
+                            <h2 class="mt-2 mb-0">@totalReviews</h2>
+                        </div>
+                        <i class="bi bi-star fs-1 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="/admin/reviews" class="text-white text-decoration-none small">
+                        Manage Reviews <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-info h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Feedback</h6>
+                            <h2 class="mt-2 mb-0">@totalFeedback</h2>
+                        </div>
+                        <i class="bi bi-chat-dots fs-1 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="/admin/feedback" class="text-white text-decoration-none small">
+                        View Feedback <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions & Recent Activity -->
+    <div class="row g-4">
+        <!-- Quick Actions -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/admin/books" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-plus-circle me-2"></i>Add New Book
+                        </a>
+                        <a href="/admin/faqs" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-question-circle me-2"></i>Manage FAQs
+                        </a>
+                        <a href="/admin/reviews" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-star me-2"></i>Moderate Reviews
+                        </a>
+                        <a href="/admin/feedback" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-envelope me-2"></i>Check Feedback
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Low Stock Alert -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Low Stock Alert</h5>
+                </div>
+                <div class="card-body">
+                    @if (lowStockBooks.Any())
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var book in lowStockBooks)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>@book.Title</span>
+                                    <span class="badge bg-danger rounded-pill">@book.Stock left</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">All books are well stocked!</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int totalBooks;
+    private int totalOrders;
+    private int totalReviews;
+    private int totalFeedback;
+    private List<Book> lowStockBooks = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        totalBooks = await DbContext.Books.CountAsync();
+        totalOrders = await DbContext.Purchases.CountAsync();
+        totalReviews = await DbContext.Reviews.CountAsync();
+        totalFeedback = await DbContext.Feedbacks.CountAsync();
+
+        // Books with stock <= 5
+        lowStockBooks = await DbContext.Books
+            .Where(b => b.Stock <= 5)
+            .OrderBy(b => b.Stock)
+            .Take(5)
+            .ToListAsync();
+    }
+}

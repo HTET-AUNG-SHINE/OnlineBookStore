@@ -1,0 +1,136 @@
+﻿@page "/about"
+@rendermode InteractiveServer
+
+@using Microsoft.EntityFrameworkCore
+@using OnlineBookStore.Data
+@using OnlineBookStore.Domain
+
+@inject ApplicationDbContext DbContext
+
+<PageTitle>About Us - Inkspire Reads</PageTitle>
+
+<!-- Hero Section -->
+<div class="bg-light py-5">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold">About Inkspire Reads</h1>
+        <p class="lead text-muted">Your trusted destination for quality books since 2020</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    @if (AboutSections == null)
+    {
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!AboutSections.Any())
+    {
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle me-2"></i>
+            About content coming soon.
+        </div>
+    }
+    else
+    {
+        <!-- About Sections -->
+        <div class="row g-5">
+            @foreach (var (section, index) in AboutSections.Select((s, i) => (s, i)))
+            {
+                <div class="col-12">
+                    <div class="row align-items-center @(index % 2 == 1 ? "flex-row-reverse" : "")">
+                        <div class="col-lg-6">
+                            <div class="p-4">
+                                <span class="badge bg-primary mb-3">@GetBadgeText(index)</span>
+                                <h2 class="fw-bold mb-3">
+                                    @(section.Title)</h2>
+                                <p class="text-muted fs-5">
+                                    @(section.Content)</p>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="bg-light rounded-3 p-5 text-center">
+                                <i class="bi @GetIconClass(index) display-1 text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @if (index < AboutSections.Count - 1)
+                {
+                    <div class="col-12">
+                        <hr class="my-2">
+                    </div>
+                }
+            }
+        </div>
+    }
+
+    <!-- Stats Section -->
+    <div class="row text-center mt-5 pt-5">
+        <div class="col-md-3 col-6 mb-4">
+            <div class="p-3">
+                <h2 class="display-5 fw-bold text-primary">10K+</h2>
+                <p class="text-muted">Books Available</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-4">
+            <div class="p-3">
+                <h2 class="display-5 fw-bold text-primary">50K+</h2>
+                <p class="text-muted">Happy Customers</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-4">
+            <div class="p-3">
+                <h2 class="display-5 fw-bold text-primary">100+</h2>
+                <p class="text-muted">Authors</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-4">
+            <div class="p-3">
+                <h2 class="display-5 fw-bold text-primary">4.9</h2>
+                <p class="text-muted">Customer Rating</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CTA Section -->
+    <div class="bg-dark text-white rounded-4 p-5 text-center mt-5">
+        <h3 class="fw-bold mb-3">Ready to Start Reading?</h3>
+        <p class="mb-4">Browse our collection and find your next favorite book.</p>
+        <a href="/books" class="btn btn-light btn-lg me-2">
+            <i class="bi bi-book me-2"></i>Browse Books
+        </a>
+        <a href="/contact" class="btn btn-outline-light btn-lg">
+            <i class="bi bi-envelope me-2"></i>Contact Us
+        </a>
+    </div>
+</div>
+
+@code {
+    private List<AboutUs>? AboutSections;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AboutSections = await DbContext.AboutUs
+            .OrderBy(a => a.Id)
+            .ToListAsync();
+    }
+
+    private string GetBadgeText(int index) => index switch
+    {
+        0 => "Our Story",
+        1 => "Our Mission",
+        2 => "Why Us",
+        _ => "About"
+    };
+
+    private string GetIconClass(int index) => index switch
+    {
+        0 => "bi-book-half",
+        1 => "bi-bullseye",
+        2 => "bi-award",
+        _ => "bi-info-circle"
+    };
+}
